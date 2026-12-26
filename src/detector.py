@@ -149,4 +149,66 @@ class ShelfDetector:
 
         for idx, row in enumerate(rows):
             row["row_index"] = idx + 1
-            row["items"] = sorted(row["
+            row["items"] = sorted(row["items"], key=lambda it: it["bbox"][0])
+
+        return rows
+
+    def _find_row_gaps(self, rows, gap_multiplier, min_gap_px):
+        gaps = []
+        gap_counter = 1
+
+        for row in rows:
+            items = row["items"]
+            if len(items) < 2:
+                continue
+
+            widths = [it["bbox"][2] - it["bbox"][0] for it in items]
+            median_width = float(np.median(widths))
+            threshold = max(float(min_gap_px), median_width * float(gap_multiplier))
+
+            for i in range(len(items) - 1):
+                left_item = items[i]
+                right_item = items[i + 1]
+                gap_x1 = left_item["bbox"][2]
+                gap_x2 = right_item["bbox"][0]
+                gap_width = gap_x2 - gap_x1
+
+                if gap_width >= threshold:
+                    y1 = int(round((left_item["bbox"][1] + right_item["bbox"][1]) / 2.0))
+                    y2 = int(round((left_item["bbox"][3] + right_item["bbox"][3]) / 2.0))
+                    gaps.append(
+                        {
+                            "id": f"gap_{gap_counter}",
+                            "row_index": row["row_index"],
+                            "bbox": [gap_x1, y1, gap_x2, y2],
+                            "width_px": int(gap_width),
+                            "status": "Pending Review",
+                        }
+                    )
+                    gap_counter += 1
+
+        return gaps
+
+    def _compute_gap_pct(self, rows, gaps):
+        total_span = 0.0
+        for row in rows:
+            items = row["items"]
+            if not items:
+                continue
+            span = items[-1]["bbox"][2] - items[0]["bbox"][0]
+            if span > 0:
+                total_span += span
+
+        if total_span <= 0.0:
+            return 0.0
+
+        total_gap_px = sum(g["width_px"] for g in gaps)
+        return round((total_gap_px / total_span) * 100.0, 2)
+
+    def _draw_overlays(self, image_bgr, detections, gaps, image_width):
+        canvas = image_bgr.copy()
+
+        for item in detections:
+            x1, y1, x2, y2 = item["bbox"]
+            cv2.rectangle(canvas, (x1, y1), (x2, y2), (46, 204, 113), 2)
+            text = f"{item['label']} {item['confidence']:.2
