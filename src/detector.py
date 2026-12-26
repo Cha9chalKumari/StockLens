@@ -211,4 +211,4 @@ class ShelfDetector:
         for item in detections:
             x1, y1, x2, y2 = item["bbox"]
             cv2.rectangle(canvas, (x1, y1), (x2, y2), (46, 204, 113), 2)
-            text = f"{item['label']} {item['confidence']:.2
+            text = f"{item['label']} {item['confidence']:.2f}"
