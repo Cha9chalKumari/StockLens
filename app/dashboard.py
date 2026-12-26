@@ -77,7 +77,7 @@ with tab_audit:
             st.image(
                 cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB),
                 caption=f"Audit ID: {audit_row['audit_id']} | Aisle: {aisle_name} | Mode: {selected_mode}",
-                width="stretch",
+                use_container_width=True,
             )
             st.success(f"Saved audit `{audit_row['audit_id']}` to `logs/shelf_audits.csv`.")
 
@@ -90,7 +90,7 @@ with tab_review:
         else:
             st.dataframe(
                 audits_df.sort_values("timestamp", ascending=False),
-                width="stretch",
+                use_container_width=True,
             )
 
             st.subheader("Human-in-the-Loop Gap Review")
@@ -159,15 +159,34 @@ with tab_analytics:
             m3.metric("Avg Estimated Gap %", f"{audits_df['estimated_gap_pct'].mean():.1f}%")
             m4.metric("Reviewed Precision", precision_val)
 
-            fig_aisle = px.bar(
-                audits_df,
-                x="aisle",
-                y="estimated_gap_pct",
-                color="aisle",
-                hover_data=["image_name", "gap_count"],
-                title="Estimated Gap % by Aisle",
+            aisle_summary = (
+                audits_df.groupby("aisle", as_index=False)
+                .agg(
+                    avg_gap_pct=("estimated_gap_pct", "mean"),
+                    total_gaps=("gap_count", "sum"),
+                    audits=("audit_id", "nunique"),
+                )
             )
-            st.plotly_chart(fig_aisle, width="stretch")
+            aisle_summary["avg_gap_pct"] = aisle_summary["avg_gap_pct"].round(2)
+
+            fig_aisle = px.bar(
+                aisle_summary,
+                x="aisle",
+                y="avg_gap_pct",
+                color="aisle",
+                text="avg_gap_pct",
+                hover_data=["total_gaps", "audits"],
+                labels={
+                    "aisle": "Aisle / Section",
+                    "avg_gap_pct": "Avg Estimated Gap (%)",
+                    "total_gaps": "Total Gaps",
+                    "audits": "Audits",
+                },
+                title="Avg Estimated Gap % by Aisle",
+            )
+            fig_aisle.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+            fig_aisle.update_layout(showlegend=False, yaxis_range=[0, max(100, aisle_summary["avg_gap_pct"].max() * 1.2)])
+            st.plotly_chart(fig_aisle, use_container_width=True)
 
             if not reviews_df.empty:
                 status_counts = reviews_df["status"].value_counts().reset_index()
@@ -176,6 +195,7 @@ with tab_analytics:
                     status_counts,
                     names="status",
                     values="count",
+                    hole=0.4,
                     title="Gap Review Status Breakdown",
                 )
-                st.plotly_chart(fig_status, width="stretch")
+                st.plotly_chart(fig_status, use_container_width=True)
