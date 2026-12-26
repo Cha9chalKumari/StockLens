@@ -43,6 +43,32 @@ def init_storage():
             csv.DictWriter(f, fieldnames=REVIEW_FIELDS).writeheader()
 
 
+def _save_snapshot(snapshot_path: Path, annotated_bgr) -> str:
+    if (
+        annotated_bgr is None
+        or not isinstance(annotated_bgr, np.ndarray)
+        or annotated_bgr.size == 0
+        or annotated_bgr.ndim not in (2, 3)
+    ):
+        return ""
+
+    img_to_save = np.ascontiguousarray(annotated_bgr, dtype=np.uint8)
+    snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+
+    try:
+        if cv2.imwrite(str(snapshot_path), img_to_save):
+            return str(snapshot_path)
+    except cv2.error:
+        pass
+
+    encoded_ok, buf = cv2.imencode(".jpg", img_to_save)
+    if encoded_ok:
+        snapshot_path.write_bytes(buf.tobytes())
+        return str(snapshot_path)
+
+    return ""
+
+
 def log_audit(image_name, annotated_bgr, gaps, summary, aisle="General"):
     init_storage()
     now = datetime.now()
@@ -50,18 +76,7 @@ def log_audit(image_name, annotated_bgr, gaps, summary, aisle="General"):
     timestamp = now.strftime("%Y-%m-%d %H:%M:%S")
 
     snapshot_path = SNAPSHOT_DIR / f"{audit_id}.jpg"
-    snapshot_path.parent.mkdir(parents=True, exist_ok=True)
-
-    if annotated_bgr is not None and getattr(annotated_bgr, "size", 0) > 0:
-        img_to_save = np.ascontiguousarray(annotated_bgr, dtype=np.uint8)
-        try:
-            ok = cv2.imwrite(str(snapshot_path), img_to_save)
-            if not ok:
-                raise RuntimeError("cv2.imwrite returned False")
-        except Exception:
-            encoded_ok, buf = cv2.imencode(".jpg", img_to_save)
-            if encoded_ok:
-                snapshot_path.write_bytes(buf.tobytes())
+    saved_snapshot = _save_snapshot(snapshot_path, annotated_bgr)
 
     audit_row = {
         "audit_id": audit_id,
@@ -72,7 +87,7 @@ def log_audit(image_name, annotated_bgr, gaps, summary, aisle="General"):
         "gap_count": int(summary["gap_count"]),
         "row_count": int(summary["row_count"]),
         "estimated_gap_pct": float(summary["estimated_gap_pct"]),
-        "snapshot_path": str(snapshot_path),
+        "snapshot_path": saved_snapshot,
     }
 
     with open(AUDITS_PATH, "a", newline="", encoding="utf-8") as f:

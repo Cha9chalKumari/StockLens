@@ -206,9 +206,39 @@ class ShelfDetector:
         return round((total_gap_px / total_span) * 100.0, 2)
 
     def _draw_overlays(self, image_bgr, detections, gaps, image_width):
-        canvas = image_bgr.copy()
+        canvas = np.ascontiguousarray(image_bgr.copy(), dtype=np.uint8)
 
         for item in detections:
             x1, y1, x2, y2 = item["bbox"]
             cv2.rectangle(canvas, (x1, y1), (x2, y2), (46, 204, 113), 2)
             text = f"{item['label']} {item['confidence']:.2f}"
+            text_y = max(18, y1 - 6)
+            cv2.putText(
+                canvas,
+                text,
+                (x1, text_y),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                (46, 204, 113),
+                1,
+                cv2.LINE_AA,
+            )
+
+        for gap in gaps:
+            x1, y1, x2, y2 = gap["bbox"]
+            x1 = max(0, min(x1, image_width - 1))
+            x2 = max(0, min(x2, image_width - 1))
+            cv2.rectangle(canvas, (x1, y1), (x2, y2), (0, 69, 255), 2)
+            label = f"{gap['id']} (R{gap['row_index']})"
+            cv2.putText(
+                canvas,
+                label,
+                (x1 + 4, max(18, y1 + 16)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.48,
+                (0, 69, 255),
+                2,
+                cv2.LINE_AA,
+            )
+
+        return canvas
