@@ -52,20 +52,20 @@ def _save_snapshot(snapshot_path: Path, annotated_bgr) -> str:
     ):
         return ""
 
-    img_to_save = np.ascontiguousarray(annotated_bgr, dtype=np.uint8)
-    snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+    img = np.ascontiguousarray(annotated_bgr, dtype=np.uint8)
+    if img.ndim == 2:
+        img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+    elif img.ndim == 3 and img.shape[2] == 4:
+        img = cv2.cvtColor(img, cv2.COLOR_BGRA2BGR)
 
     try:
-        if cv2.imwrite(str(snapshot_path), img_to_save):
+        snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+        ok, buf = cv2.imencode(".jpg", img)
+        if ok:
+            snapshot_path.write_bytes(buf.tobytes())
             return str(snapshot_path)
-    except cv2.error:
+    except Exception:
         pass
-
-    encoded_ok, buf = cv2.imencode(".jpg", img_to_save)
-    if encoded_ok:
-        snapshot_path.write_bytes(buf.tobytes())
-        return str(snapshot_path)
-
     return ""
 
 
