@@ -26,3 +26,9 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 streamlit run app/dashboard.py
+## Project Structure
+- `app/dashboard.py` — Streamlit UI (`Audit Shelf`, `Review & Logs`, `Analytics`)
+- `src/detector.py` — `ShelfDetector`, GitHub Release weight fetching, and overlay rendering
+- `src/logger.py` — CSV audit/review logging and safe snapshot encoding
+- `models/` — Local weights directory (gitignored; `best.pt` fetched from `v1.0-weights` on demand)
+- `requirements.txt` & `packages.txt` — Python and system dependencies for deployment
