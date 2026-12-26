@@ -25,14 +25,17 @@ init_storage()
 st.title("StockLens — Retail Shelf Gap & Analytics Platform")
 
 st.sidebar.header("Model Settings")
-available_weights = []
-if (ROOT_DIR / "models" / "best.pt").exists():
-    available_weights.append("best.pt")
-available_weights.append("yolov8n.pt")
+weight_options = ["best.pt", "yolov8n.pt"]
+selected_weight = st.sidebar.selectbox("Detection Weights", weight_options, index=0)
 
-selected_weight = st.sidebar.selectbox("Detection Weights", available_weights)
-conf_threshold = st.sidebar.slider("Confidence Threshold", 0.1, 0.9, 0.35, 0.05)
-gap_multiplier = st.sidebar.slider("Row-Gap Sensitivity (COCO mode)", 1.0, 3.0, 1.6, 0.1)
+mode_options = ["auto", "void", "coco"]
+default_mode_idx = 1 if selected_weight == "best.pt" else 2
+selected_mode = st.sidebar.selectbox(
+    "Detection Mode", mode_options, index=default_mode_idx
+)
+
+conf_threshold = st.sidebar.slider("Confidence Threshold", 0.10, 0.90, 0.30, 0.05)
+gap_multiplier = st.sidebar.slider("Row-Gap Sensitivity (COCO mode)", 1.0, 3.0, 1.5, 0.1)
 aisle_name = st.sidebar.text_input("Aisle / Section", value="Beverages")
 
 tab_audit, tab_review, tab_analytics = st.tabs(
@@ -52,6 +55,7 @@ with tab_audit:
                 weights=selected_weight,
                 conf_threshold=conf_threshold,
                 models_dir=str(ROOT_DIR / "models"),
+                mode=selected_mode,
             )
             annotated, detections, gaps, summary = detector.detect_and_find_gaps(
                 image_bgr, gap_multiplier=gap_multiplier
@@ -68,11 +72,11 @@ with tab_audit:
             c1.metric("Detected Items / Voids", summary["item_count"])
             c2.metric("Flagged Gaps", summary["gap_count"])
             c3.metric("Estimated Gap %", f"{summary['estimated_gap_pct']:.1f}%")
-            c4.metric("Weights Used", selected_weight)
+            c4.metric("Weights Used", Path(detector.weights_loaded).name)
 
             st.image(
                 cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB),
-                caption=f"Audit ID: {audit_row['audit_id']} | Aisle: {aisle_name}",
+                caption=f"Audit ID: {audit_row['audit_id']} | Aisle: {aisle_name} | Mode: {selected_mode}",
                 width="stretch",
             )
             st.success(f"Saved audit `{audit_row['audit_id']}` to `logs/shelf_audits.csv`.")
