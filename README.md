@@ -17,6 +17,13 @@ Computer Vision & Analytics platform for retail shelf gap detection, stock-out t
 - Asset URL: `https://github.com/Cha9chalKumari/StockLens/releases/download/v1.0-weights/best.pt`
 - `ShelfDetector` automatically downloads `best.pt` into `models/best.pt` when missing (with a `.part` temp file guard) and falls back to `yolov8n.pt` if unavailable.
 
+## Project Structure
+- `app/dashboard.py` — Streamlit UI (`Audit Shelf`, `Review & Logs`, `Analytics`)
+- `src/detector.py` — `ShelfDetector`, GitHub Release weight fetching, and overlay rendering
+- `src/logger.py` — CSV audit/review logging and safe snapshot encoding
+- `models/` — Local weights directory (gitignored; `best.pt` fetched from `v1.0-weights` on demand)
+- `requirements.txt` & `packages.txt` — Python and system dependencies for deployment
+
 ## Local Setup
 ```bash
 git clone [https://github.com/Cha9chalKumari/StockLens.git](https://github.com/Cha9chalKumari/StockLens.git)
@@ -26,9 +33,5 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 streamlit run app/dashboard.py
-## Project Structure
-- `app/dashboard.py` — Streamlit UI (`Audit Shelf`, `Review & Logs`, `Analytics`)
-- `src/detector.py` — `ShelfDetector`, GitHub Release weight fetching, and overlay rendering
-- `src/logger.py` — CSV audit/review logging and safe snapshot encoding
-- `models/` — Local weights directory (gitignored; `best.pt` fetched from `v1.0-weights` on demand)
-- `requirements.txt` & `packages.txt` — Python and system dependencies for deployment
+
+
