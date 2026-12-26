@@ -2,6 +2,7 @@ import csv
 from datetime import datetime
 from pathlib import Path
 import cv2
+import numpy as np
 
 AUDITS_PATH = Path("logs/shelf_audits.csv")
 REVIEWS_PATH = Path("logs/gap_reviews.csv")
@@ -49,7 +50,18 @@ def log_audit(image_name, annotated_bgr, gaps, summary, aisle="General"):
     timestamp = now.strftime("%Y-%m-%d %H:%M:%S")
 
     snapshot_path = SNAPSHOT_DIR / f"{audit_id}.jpg"
-    cv2.imwrite(str(snapshot_path), annotated_bgr)
+    snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if annotated_bgr is not None and getattr(annotated_bgr, "size", 0) > 0:
+        img_to_save = np.ascontiguousarray(annotated_bgr, dtype=np.uint8)
+        try:
+            ok = cv2.imwrite(str(snapshot_path), img_to_save)
+            if not ok:
+                raise RuntimeError("cv2.imwrite returned False")
+        except Exception:
+            encoded_ok, buf = cv2.imencode(".jpg", img_to_save)
+            if encoded_ok:
+                snapshot_path.write_bytes(buf.tobytes())
 
     audit_row = {
         "audit_id": audit_id,
